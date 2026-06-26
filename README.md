@@ -3,8 +3,7 @@
 This is the github repository for the work to study the use of RNPUs as tunable nonlinearities processors in Kolmogorov-Arnold Networks.
 
 ## 📄 Paper
-- arXiv: https://arxiv.org/abs/XXXX.XXXXX
-- (Optional) DOI: https://doi.org/...
+- arXiv: https://arxiv.org/abs/2602.07518
 
 ## 🚀 Overview
 To be added
