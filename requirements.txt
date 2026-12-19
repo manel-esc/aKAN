@@ -1,0 +1,14 @@
+# Python packages for akan (install PyTorch first, see README.md)
+# Tested with the versions in brackets (Python 3.10).
+numpy>=1.23          # [2.2.6]
+scipy>=1.9           # [1.15.3]
+matplotlib>=3.6      # [3.10.9]
+pyyaml>=6.0          # [6.0.3]
+pandas>=1.5          # [2.3.3]
+openpyxl>=3.0        # [3.1.5]   reading .xlsx files
+plotly>=5.0          # [7.1.0]   measurement plots
+ucimlrepo>=0.0.7     # [0.0.7]   download of the skin / magic datasets
+pykan==0.2.8         # [0.2.8]   spline KAN baseline
+tqdm                 # [4.70.1]  required by pykan
+sympy                # [1.14.0]  required by pykan
+scikit-learn         # [1.7.2]   required by pykan
