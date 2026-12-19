@@ -1,0 +1,27 @@
+# Settings for spline_kan/train_spline_kan.py (original spline KAN of Liu et al., on the same tasks as the aKAN)
+# Paths are relative to the folder you run from (or to the akan folder). Needs: pip install pykan
+
+task_config: configs/tasks/sin1d.yaml
+training_config: configs/training/spline_kan.yaml   # as default.yaml, with learning rate 1e-2
+task: {}                        # optional single overrides
+training: {}
+
+spline_kan:
+  hidden: [5]                   # hidden layer widths (e.g. the same as the aKAN for an equal architecture)
+  grid: 5                       # G, number of grid intervals of every B-spline
+  k: 3                          # spline order (3 = cubic)
+  base_fun: silu                # residual function b(x) in phi = w_b b(x) + w_s spline(x): silu | identity | zero
+  noise_scale: 0.3              # initial spline coefficients ~ noise (pykan default)
+  grid_eps: 0.02                # grid update: 0 = grid at sample percentiles, 1 = uniform
+  grid_update: true             # adapt the grids to the data during the first steps (as pykan's fit)
+  grid_update_num: 10           # number of grid updates ...
+  stop_grid_update_step: 50     # ... spread over the first N optimizer steps
+  lamb: 0.0                     # sparsity regularisation of the original KAN (0 = off) ...
+  lamb_l1: 1.0                  # ... weight of the L1 term
+  lamb_entropy: 2.0             # ... weight of the entropy term
+  match_parameters_of: null     # path to a trained aKAN kan.pt: hidden widths chosen for about the same
+                                #   number of trainable parameters (same number of hidden layers as 'hidden')
+  init_seed: null               # null = training.seed
+
+output:
+  dir: null                     # null = results/spline_kan/<date_time>; a set folder becomes <folder>_<date_time>

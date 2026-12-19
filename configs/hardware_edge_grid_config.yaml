@@ -1,0 +1,40 @@
+# Settings for akan/hardware_edge_grid.py: decision field of a trained aKAN from measured RNPU transfer curves
+# Paths are relative to the folder you run from (VS Code: the workspace folder).
+
+kan: results/akan/20261010_160000/kan.pt     # trained aKAN of a 2-D classification task
+device_config: configs/B1_22_dev2_NNwS.yaml  # same device config as for the surrogate data collection
+device_configs: null       # RNPUs moved to other devices (akan/replace_rnpu.py): {label: brainspy config file}
+
+replot: null               # an earlier edge_grid.npz: ONLY redraw its figures (no device, nothing recomputed); the
+                           #   figures are overwritten next to the npz (or in replot_dir). Everything else is ignored
+replot_dir: null
+curves: null               # an earlier edge_grid.npz: re-evaluate the network from its measured curves (no device),
+                           #   e.g. with another field resolution or interpolation, into a new folder
+
+# Measurement (same protocol as akan_hardware_inference.py)
+n_grid_u: 101              # values of u in [-1, 1] per RNPU; check the interpolation error in the report
+repeats: 1                 # measure the whole grid this many times and average (frozen noise falls as 1/sqrt)
+max_points_per_call: 200
+pause_s: 0.2
+output_col: -1
+seed: 0
+point_order: random        # random | sorted | sorted_desc (as in akan_hardware_inference.py)
+protocol_override:         # null = timing of the surrogate data collection (recommended)
+  level_ms: null
+  read_window_ms: null
+  wait_ms: null
+  slope_len: null
+  slope_controls: null
+gain_correction: gain_offset   # none | gain | gain_offset, fitted per RNPU on its grid vs the surrogate
+gain_correction_min_span_nA: 1.0
+
+# Evaluation
+interpolation: linear      # linear | pchip (smooth, monotone between grid values)
+field:
+  n: 200                   # field resolution per axis
+  margin: 0.05             # beyond the data range, as in the training plots
+  points: test             # points drawn on the field and used for the accuracy: test | train | all
+  max_points: null
+compare_hardware: null     # hardware_results.npz of akan_hardware_inference.py for the same kan.pt: agreement check
+
+output_dir: null           # null = <kan folder>/edge_grid_<date_time>

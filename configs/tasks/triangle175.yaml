@@ -1,0 +1,9 @@
+# Task 'triangle175' (common/datasets.py). Used by every network through task_config.
+
+task:
+  type: regression
+  name: triangle175                     # 1-D function on x in [-1, 1] (FUNCS_1D in common/datasets.py)
+  n_samples: 1000
+  noise: 0.0                    # Gaussian noise added to the targets
+  test_fraction: 0.2             # 80/20 train/test split
+  seed: 0                       # split seed (and, for built-in datasets, the drawn samples)

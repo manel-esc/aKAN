@@ -1,0 +1,61 @@
+# Settings for akan/robustness.py: trained aKANs under circuit nonidealities (simulation, no retraining)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+kan: results/akan/20261010_160000/kan.pt   # a kan.pt, a folder (every kan.pt below it, e.g. a trials run), or a list
+points: test                    # test, train or all (the split of the training run)
+max_points: null                # optional random subset (stratified for classification)
+n_draws: 10                     # independent draws of the static errors and the noise per setting
+seed: 0
+
+setup:                          # the real measurement chain (defaults for the quantisation ranges); check your instruments
+  dac_range_V: [-10.0, 10.0]    # full scale of the analogue outputs (DAC)
+  adc_range_V: [-10.0, 10.0]    # full scale of the analogue inputs (ADC)
+  tia_gain_ohm: 2.0e+6          # transimpedance gain: ADC range / gain = current range (here ±5000 nA)
+
+adc_position: output            # where the ADC sits: output = one ADC at the end of the aKAN (intermediate layers
+                                #   stay analogue); rnpu = every RNPU current reading (adc_range_V / tia_gain_ohm)
+adc_output_range: null          # adc_position output: ADC span in output units, mapped onto the ADC full scale by an
+                                #   ideal analogue gain, e.g. [-1, 1] for sin1d ([[lo, hi], ...] = one per output);
+                                #   null = the ideal network's outputs on the evaluated points + adc_headroom
+adc_headroom: 0.1               # extra span on each side (fraction of the span), only with adc_output_range null
+
+error_model:                    # how the level of each static error is read
+  gain_error: tolerance         # tolerance: every RNPU gain uniform in [1 - t, 1 + t] (component tolerance, as in a
+                                #   design specification) | sigma: N(1, sigma)
+  voltage_offset_mV: sigma      # tolerance: uniform in [-t, t] mV | sigma: N(0, sigma)
+  offset_error_nA: sigma        # tolerance: uniform in [-t, t] nA | sigma: N(0, sigma)
+
+nominal:                        # values for every nonideality that is not being swept (missing = ideal)
+  noise_scale: 1.0              # the measured device noise is always present
+  noise_floor_nA: 0.0           # white-noise floor [nA] added in quadrature to the scaled device noise (0 = none)
+  shot_bandwidth_Hz: 0.0        # shot noise 2 q |I| B of every reading, B = readout noise bandwidth [Hz] (0 = none)
+  dac_range_V: [-2.0, 2.0]      # full scale for the DAC quantisation in these simulations (null = setup.dac_range_V);
+                                #   must cover the electrode voltages (a warning is printed otherwise)
+  adc_range_V: null             # ADC full scale, only for adc_position rnpu (null = setup.adc_range_V)
+
+sweeps:                         # one at a time; every list is evaluated with the nominal values for the others
+  noise_scale: [0, 0.5, 1, 2, 5, 10]                # x measured device noise
+  # noise_floor_nA: [0, 0.1, 0.3, 0.8, 2.0, 3.0]    # white-noise floor [nA] in quadrature (e.g. a faster readout)
+  dac_bits: [null, 18, 16, 14, 12, 10, 8]           # null = no quantisation
+  voltage_offset_mV: [0, 0.5, 1, 2, 5, 10, 20]      # static error of every applied voltage (see error_model)
+  gain_error: [0, 0.005, 0.01, 0.02, 0.05, 0.1]     # static relative gain error per RNPU (see error_model)
+  offset_error_nA: [0, 0.01, 0.05, 0.1, 0.5, 1.0]   # static current offset per RNPU (see error_model)
+  adc_bits: [null, 18, 16, 14, 12, 10]              # null = no quantisation
+  # dac_range_V: [[-2, 2], [-5, 5], [-10, 10]]      # the range itself, at a fixed dac_bits (set it in nominal)
+
+scenarios:                      # combined nonidealities (missing = ideal)
+  training_noise: {noise_scale: 2.0, noise_floor_nA: 0.8}   # the noise the networks were trained with
+  # integrated readout of the hardware estimate (Supplementary Text 2): RNPU settling of 1 us per layer, the summing
+  # TIA settles with it, one conversion: noise bandwidth B_n = n_tc / (4 x 1 us) = 1.9 MHz (hw_compare report).
+  # Measured noise model scaled to that band: 1/f term x sqrt(ln(B_n T_obs) / ln(T_obs / 2 tau)) = 1.76
+  # (T_obs = 3 s, tau = 10 ms); white floor: single-sample floor 0.0167 nA x sqrt(B_n / 25 kHz) = 0.15 nA
+  readout_hw: {noise_scale: 1.76, noise_floor_nA: 0.15}
+  # readout_hw_shot: {noise_scale: 1.76, noise_floor_nA: 0.15, shot_bandwidth_Hz: 1.9e+6}   # + full shot noise (upper bound)
+  typical: {noise_scale: 1.0, dac_bits: 16, voltage_offset_mV: 1.0, gain_error: 0.01, offset_error_nA: 0.05, adc_bits: 16}
+  pessimistic: {noise_scale: 2.0, dac_bits: 12, voltage_offset_mV: 5.0, gain_error: 0.05, offset_error_nA: 0.5, adc_bits: 12}
+
+write_results:                  # add scenario results to every model's own results.json as a new condition
+  scenarios: []                 # e.g. [readout_hw] -> condition 'readouthw' (name without underscores), for
+                                #   experiments/collect_results.py: scaling.model_conditions: {akan: readouthw}
+
+output_dir: null                # null = results/akan_robustness/<date_time>

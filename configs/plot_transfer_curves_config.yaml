@@ -1,0 +1,31 @@
+# Settings for measurements/plot_transfer_curves.py: measured current vs input voltage, one panel per input electrode
+# Paths are relative to the folder you run from (or to the akan folder).
+
+files:                          # transfer_curves.npz (measurements/transfer_curves.py) and/or surrogate_data.npz files
+  - results/transfer_curves/2026_10_18_120000/transfer_curves.npz   # of ONE device; several files are combined
+input_electrodes: null          # electrodes to show (one panel each); null = every swept electrode in the files
+n_curves: 10                    # curves per panel (null = all)
+selection: spread               # spread: evenly over the control voltage (one control) | random (seeded)
+normalize: none                 # none (nA) | curve_max (each curve / its max |I|) | global_max (all / the largest |I|)
+quantity: I_x                   # I_x (the current) | value (I(V) - I(0 V), the return-to-zero difference)
+show_spread: true               # ± std band where points were repeated
+color_by: level                 # 2+ controls (grid or random): the gradient the curves are coloured by
+                                #   level: the curve's mean current over the sweep (colours follow how curves stack)
+                                #   mean: the mean of the control voltages | control: one control (color_electrode)
+                                #   pc1: the main direction in which the controls of the plotted curves differ
+                                #     (random sampling; a full grid has none) | index: one colour per curve (legend)
+                                # (one control: always the control voltage)
+color_spacing: rank             # 2+ controls: rank: the curves ordered by color_by, colours evenly spread over the
+                                #   colour map (similar curves still get distinct colours; the bar shows the order,
+                                #   with the lowest and highest value) | value: colour proportional to the value
+color_electrode: null           # color_by control: which control electrode (null = the first)
+colormap: rainbow_PuRd          # Paul Tol: rainbow_PuRd | iridescent | YlOrBr | sunset | nightfall | incandescent
+                                #   (light ends trimmed), or any matplotlib name (e.g. viridis)
+colorbar: true                  # colour bar next to every panel (2+ controls)
+line_width: 1.2
+legend: null                    # color_by index: null = legend only for <= 6 curves; true / false to force
+seed: 0                         # for selection: random
+panel_width_in: 2.6
+panel_height_in: 2.2
+
+output_dir: null                # null = results/figures/transfer_curves/<date_time>

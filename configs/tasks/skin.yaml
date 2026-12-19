@@ -1,0 +1,11 @@
+# Task 'skin' (common/datasets.py). Used by every network through task_config.
+
+task:
+  type: classification
+  name: skin                    # UCI Skin Segmentation (245,057 samples, 3 features, class 1 = skin, 20.8 %)
+  path: null                    # null = download with ucimlrepo (id 229), cached in data/; or Skin_NonSkin.txt
+  max_samples: null             # optional stratified random subset before the split (null = all)
+  binary_output: single
+  stratify: true
+  test_fraction: 0.2             # 80/20 train/test split
+  seed: 0                       # split seed (and, for built-in datasets, the drawn samples)

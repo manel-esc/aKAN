@@ -1,0 +1,195 @@
+# Settings for experiments/hw_compare.py: energy per inference, latency and area of one design per family.
+# Point every family to the training run of its chosen design (folder or results.json); leave run: null to skip it.
+# Values given as [low, high] are carried through as a range (nominal = geometric mean). Every number marked
+# 'placeholder' must be replaced with a value from a reference you cite (put the reference in 'sources').
+
+task: kan2d, target test RMSE 4e-2
+output_dir: null                         # null = results/hw_compare/<date_time>
+sensitivity: false                       # aKAN: one-at-a-time sensitivity (only useful with ranges)
+show_ranges: false                       # report: nominal values only (true: also low-high bounds)
+formats: [png, pdf, svg]
+
+families:
+  akan:
+    run: results/akan_size_sweep/<sweep>/hidden2_edge_size4/trial_0     # the chosen aKAN (noisy simulation)
+    metric: noisy                        # test error shown: noisy (with device noise) | clean
+    tau_s: [0]                      # observation window of the output (e.g. 10 samples of 0.1 µs); 0 = a single
+                                         #   conversion after the chain has settled (use with rnpu_settle_ns)
+    rnpu_settle_ns: 1000                 # settling time of the RNPU outputs in EVERY layer (requirement on future
+                                         #   devices; projected intrinsic response ~10 ns); 0 = not modelled (as before)
+    tia_settle: with_rnpu                # separate: the summing TIAs settle in settle_ns after the RNPUs | with_rnpu:
+                                         #   together with the RNPUs, in max(rnpu_settle_ns, settle_ns) (larger C_f:
+                                         #   lower noise gain, energy and noise bandwidth)
+    # e.g. RNPU settling of 1 µs per layer, one conversion:  tau_s: [0], rnpu_settle_ns: 1000, tia_settle: with_rnpu
+    power_nW: 50                         # average power per RNPU (null = |I| x V of every RNPU from the run)
+    current_nA: null                     # (only if power_nW is null) null = mean |I| from the run (rnpu_outputs.npz)
+    voltage_V: null                      # null = largest |electrode voltage| of every RNPU from the run
+    node_inverters: inputs               # signed weights: inputs = one buffer per input DAC (the ReDAC cannot drive a
+                                         #   resistive load), signs by switching each mapping stage between inverting
+                                         #   and non-inverting; true = an inverter (-x) per source node; false = none
+    # Single values (design choices and representative published designs; no intervals). Every value below has a
+    # source line (written into the Supplementary parameter table).
+    # Continuous analogue chain: stages (input-DAC buffer, then per layer input mapping and summing TIA) settle one
+    # after the other in settle_ns each; only the output is observed (tau); every stage holds until then:
+    #   E = V_DD n_tc (1+G) C_L / (gm/I)_eff  (settle to `bits` in settle_ns)  +  V_DD I_hold t_hold
+    amplifier_model:
+      vdd_V: 4.5                         # +-2 V output swing + headroom
+      bits: 10
+      gm_over_I_eff: 2.2                 # measured small-load unity-gain buffers (OTA Settling Survey, C_L <= 20 pF,
+                                         #   75th percentile; e.g. Figueiredo 2011: 2.1, Cabrera 2016: 2.2 /V)
+      load_fF: 100                       # electrode + wiring + feedback network (assumption)
+      hold: dynamic                      # bias reduced to hold_nA after settling
+      hold_nA: 100                       # > electrode current (~30 nA)
+      electrode_half_range_V: 2.0        # mapping stages drive the RNPU inputs within +-2 V
+      gains: {map_first: 6.7, source: 0.0}   # first layer: ReDAC 0-0.6 V -> +-2 V; DAC buffer unity
+                                         #   (hidden layers: G = half range / tia.swing_V)
+      tia:                               # summing TIA per node: R_f = swing / full scale, R_f C_f = settle / n_tc,
+        full_scale_nA: 350               #   noise gain = 1 + C_in / C_f, C_in = RNPUs of the node x input + wiring
+        swing_V: 0.5                     # output swing +-0.5 V
+        vdd_V: 2.0                       # for +-0.5 V swing
+        input_fF_per_rnpu: 20            # RNPU output electrode + contact + local routing (assumption)
+        wire_fF: 50                      # node wiring + amplifier input (assumption)
+        differential: true               # signed output gains: + and - summing lines (both virtual grounds)
+        differential_factor: 1.75        # fully differential TIA vs one single-ended TIA (shared bias, two feedback paths)
+      sources:
+        gm_over_I_eff: 'OTA Settling Survey (Gagliardi & Dei 2024): measured unity-gain buffers with C_L <= 20 pF, 75th percentile (2.2 /V; ideal single-stage limit ~15-25 /V, Jespers & Murmann 2017)'
+        vdd_V: 'output swing +-2 V (electrode range) plus headroom'
+        bits: 'input precision (10-bit DAC)'
+        load_fF: 'assumption: electrode, wiring and feedback network'
+        hold_nA: 'design: above the electrode current (~30 nA)'
+        hold: 'design: bias reduced after settling (dynamic biasing)'
+        electrode_half_range_V: 'RNPU electrode range (+-2 V)'
+        gains: 'first layer 0.6 V DAC range -> 4 V (6.7); input buffers unity; hidden layers 2 V / TIA swing'
+        tia: 'R_f = 1.43 MOhm (350 nA -> 0.5 V), C_f from the settling time; capacitances: assumption; fully differential (factor 1.75: assumption)'
+    peripherals:
+      settle_ns: 200                     # settling time (10 bit) of each amplifier stage
+      map_amp_um2: 3000                  # input mapping stage / input buffer: OTA 2100 um2 (survey median, single-stage,
+                                         #   <= 180 nm) + MDAC / programmable resistor, polarity switch, bias hold
+      sum_amp_um2: 3000                  # summing TIA (single-ended; x differential_factor)
+      # control voltages: hold capacitor + low-leakage switch + buffer per control; written and refreshed every
+      # ctrl_refresh_s by an input DAC through a first-layer mapping stage (one slot per ~1e7 inferences)
+      ctrl_hold_uW: 0.45                 # DC buffer: bias 100 nA (> electrode current) at 4.5 V
+      ctrl_hold_um2: 1160                # compact class-AB OTA 1000 um2 (Beloso 2023) + switch 64 um2 (Sciortino 2021)
+                                         #   + 150 fF MIM hold capacitor (~100 um2)
+      ctrl_dac_count: 0                  # no separate control DAC (the input DACs do it)
+      ctrl_dac_pJ: 0.73                  # = input DAC (refresh energy is negligible)
+      ctrl_refresh_s: 10                 # droop < 1/2 LSB of 10 bit at 4 V
+      rnpu_um2: 1                        # one RNPU incl. electrodes and routing
+      gain_um2: 300                      # output gain per RNPU: 8-bit MOS current-division ladder + register bits
+      dac_pJ: 0.73                       # input ReDAC (10 b, 2 MS/s, 0.6 V, 40 nm; Rubino et al. 2019)
+      dac_um2: 677
+      dac_ns: 500
+      # output ADC: Shen, Li, Cantatore & Harpe, IEEE TCAS-II 69(9), 3660 (2022): 10 MS/s SAR ADC with 1.5x input
+      #   range, 65 nm, ENOB 9.74, 18.65 uW at 10 MS/s, 0.8 V, 0.0013 mm2 (measured)
+      adc_fom_fJ_per_step: 2.2           # x 2^9.74 = 1.9 pJ per conversion
+      adc_bits: 9.74                     # ENOB
+      adc_um2: 1300
+      adc_ns: 100                        # one conversion at 10 MS/s (one period: upper bound on the latency)
+      adc_samples_per_point: 1           # conversions per output and inference: 1, or up to 10 (averaged digitally)
+      sources:                           # basis of every value: written into the Supplementary table
+        rnpu_settle_ns: 'projection: requirement on the RNPU response time (intrinsic response projected ~10 ns)'
+        tia_settle: 'design choice: the summing TIA settles together with the RNPU outputs of its layer'
+        settle_ns: 'design choice: 10-bit settling in 200 ns (closed-loop bandwidth 6.1 MHz); feasible: measured OTAs with C_L <= 20 pF settle to 1% in 134 ns median (OTA Settling Survey)'
+        map_amp_um2: 'OTA area: median of single-stage OTAs in <= 180 nm (OTA Settling Survey, 2100 um2) + gain network, switch and bias hold'
+        sum_amp_um2: 'as map_amp_um2'
+        ctrl_hold_uW: 'design: 100 nA bias (> electrode current) at 4.5 V'
+        ctrl_hold_um2: 'class-AB OTA 0.001 mm2 (Beloso et al. 2023) + low-leakage switch 64 um2 (Sciortino et al. 2021) + 150 fF capacitor'
+        ctrl_dac_count: 'control voltages written / refreshed by an input DAC through a first-layer mapping stage (one slot per ~1e7 inferences)'
+        ctrl_dac_pJ: 'input ReDAC (as dac_pJ)'
+        ctrl_refresh_s: 'leakage tens of aA (Sciortino et al. 2021): droop < 1/2 LSB for ~20 s at 150 fF'
+        node_inverters: 'one buffer per input DAC (ReDAC output cannot drive a resistive load)'
+        rnpu_um2: 'RNPU footprint incl. electrodes and routing (~1 um2)'
+        power_nW: 'average RNPU power under representative input and control voltages of the trained networks'
+        gain_um2: 'MOS current-division ladder (Bult & Geelen 1992), 8 bit + configuration bits: estimate'
+        dac_pJ: 'ReDAC, 10 b, 2 MS/s, 0.6 V, 40 nm, post-layout simulation (Rubino et al. 2019)'
+        dac_um2: 'same design'
+        dac_ns: 'same design (2 MS/s)'
+        adc_fom_fJ_per_step: 'Shen, Li, Cantatore & Harpe, IEEE TCAS-II 69(9), 3660-3664 (2022): 10 MS/s SAR ADC, 65 nm, measured (2.2 fJ/conversion-step)'
+        adc_bits: 'same design (ENOB 9.74)'
+        adc_um2: 'same design (0.0013 mm2)'
+        adc_ns: 'same design (10 MS/s; one period, upper bound on the latency)'
+        adc_samples_per_point: 'design option: 1 conversion, or 10 samples of 0.1 us averaged digitally'
+
+  mlp_digital:
+    run: results/mlp_fixed_size_sweep/<sweep>/hidden32x32/trial_0       # the chosen 16-bit MLP (tanh LUT)
+    metric: clean                        # bit-exact fixed point
+
+  spline_kan:
+    run: null                            # the chosen spline KAN (null = not in the table)
+    metric: fixed16                      # 16-bit fixed-point RMSE written by spline_kan/eval_fixed_point.py (falls
+                                         #   back to clean, with a warning, if the run has not been evaluated)
+    lanes: 1                             # MAC lanes of its unit: energy per cycle, leakage and area scaled as
+                                         #   lanes / calibration.lanes of the synthesised SIMD unit (idle lanes
+                                         #   hardly switch, so only active lanes are charged)
+    units: 1                             # number of units (the [2,1,1] network needs one)
+    extra_cycles_per_edge: 1             # interval search (comparisons with the knots) and the addition of the edge
+                                         #   output into the node, charged as one extra unit cycle per edge
+    silu: fold                           # base branch w_b SiLU: fold = fitted into the cubic of every interval (no
+                                         #   LUT, one MAC less) | lut = 16-entry LUT + 1 MAC. Check the accuracy with
+                                         #   spline_kan/eval_fixed_point.py (a 16-entry SiLU LUT can cost accuracy)
+
+  hermes:
+    run: results/mlp_fixed_size_sweep/<hermes_sweep>/hidden256x256_sigma0/trial_0
+    metric: clean                        # noise-free (idealised) HERMES-like network
+    mode: 4-phase                        # 4-phase (the mode of all accuracy results in the paper) | 1-phase
+    single_core: true                    # true: all layers stored on one 256x256 core (disjoint blocks) and evaluated
+                                         #   one after another: one MVM per layer, area of one core (networks with more
+                                         #   weights than one core holds fall back to false). false: one core per
+                                         #   layer (or more if a layer exceeds 256x256)
+    chip:                                # Le Gallo et al., Nat. Electron. 6, 680 (2023), Table 1 / Ext. Data Table 1
+      source: 'Le Gallo et al., Nat. Electron. 6, 680-693 (2023), Table 1'
+      rows: 256
+      cols: 256
+      n_cores: 64
+      E_mvm_all_cores_uJ: {4-phase: 3.38, 1-phase: 0.86}      # MVM at max. utilisation, 64 cores (array+ADC+PWM)
+      t_mvm_ns: {4-phase: 520, 1-phase: 133}
+      TOPS_W: {4-phase: 2.48, 1-phase: 9.76}                  # 1 MAC = 2 OPs
+      E_layer_with_digital_uJ: {4-phase: 1.51, 1-phase: 0.97}  # ResNet-9 layer incl. digital processing ...
+      layer_cores: 8                                           # ... on 8 cores
+      t_layer_with_digital_ns: {4-phase: 1518, 1-phase: 1131}
+      mvm_area_mm2: 0.635                                      # crossbar + ADCs + PWM per core
+      core_area_mm2: 1.392                                     # whole core (1.2 mm x 1.16 mm)
+
+digital:                                 # shared by the digital MLP and the spline KAN
+  calibration:
+    design: simd_neuron                  # 4 MAC lanes (16x16 -> 40-bit accumulator), MLPv2 RTL
+    reports: hw_calibration/nangate45_simd_neuron   # <design>_6_finish.rpt and <design>_area.txt (OpenROAD)
+    technology: NanGate45 (OpenROAD)
+    clock_period_ns: 2.0                 # 500 MHz, as synthesised (constraints.sdc)
+    lanes: 4
+    overhead_cycles: 3                   # start + multiply register + finish, per neuron (simd_neuron FSM)
+    power_report: auto                   # auto: <design>_power_vcd.rpt if present (VCD-annotated), else the flow's
+                                         #   finish report (vector-less) | default: always the finish report
+    activity: 'OpenROAD default switching activity (vector-less)'   # label only used when no <design>_power_vcd.rpt
+    power_W: null                        # filled from the reports (or give power_W, leakage_W, area_um2 by hand)
+    leakage_W: null
+    area_um2: null
+    unit_area_um2: null                  # area of one SIMD unit; null = 'Cell area' of <design>_area.txt (28 564 um2,
+                                         #   INCLUDING filler cells: core utilisation 50%). For the logic only, use the
+                                         #   OpenROAD 'Design area' without fill (see hw_calibration/.../README)
+  units: layer_parallel                  # number of SIMD units: layer_parallel (= widest layer) or an integer
+  activation_cycles: 1                   # per layer, for the activation (LUT) after the MACs
+  word_bits: 16
+  storage:
+    type: registers                      # registers (weights in flip-flops) | sram   (sets the storage AREA)
+    dff_um2: 5.32                        # NanGate45 DFFR_X1 area per bit
+    sram_um2_per_bit: 1.0                # placeholder (sram only)
+    sram_read_pJ_per_word: 2.5           # placeholder (read_energy: fixed)
+    read_energy: horowitz                # none = reads not charged (earlier results) | fixed = sram_read_pJ_per_word |
+                                         #   horowitz = 45 nm read energy for the size of the memory read from:
+    horowitz_16bit_pJ: {16: 0.12, 64: 0.23, 4096: 8.0, 32768: 11.0}   # memory size (words): pJ per 16-bit read.
+                                         #   Pedram, Richardson, Galal, Kvatinsky, Horowitz, IEEE Design & Test 34(2),
+                                         #   2017, Table I (45 nm): 16- / 64-word register files, 4K- / 32K-word SRAMs.
+                                         #   Interpolated log-log in the size, scaled with the word width.
+                                         #   (Horowitz, ISSCC 2014: 8 KB SRAM, 64-bit read 10 pJ)
+    bank_words: per_unit                 # per_unit = one small local memory per MAC unit, holding the weights /
+                                         #   coefficients that unit uses (units work in parallel, each reads its own)
+                                         #   | null = one memory holding all words (conservative for the digital
+                                         #   designs) | an integer = banks of that many words
+    leakage: area_density                # none | area_density = storage area x leakage per area of the synthesised
+                                         #   MAC unit (same NanGate45 flow), charged over the inference
+    horowitz_mac16_pJ: 0.8               # reference only (report): 16-bit add 0.18 + multiply 0.62 pJ, same table
+  lut_pJ: 0.37                           # one tanh / SiLU LUT evaluation (16 entries, 16 bit): energy density of the
+                                         #   VCD-annotated simd_neuron (1.39 fJ/um2 of logic) x LUT logic area 267 um2
+  lut_um2: 800                           # one LUT per SIMD unit: Yosys area 267 um2 x 3.0 (simd_neuron Yosys/OpenROAD ratio)
+  lut_source: 'tanh_lut.v synthesised with Yosys/ABC on NanGate45 (267 um2, 217 cells), scaled with the simd_neuron Yosys / OpenROAD ratio (hw_calibration/tanh_lut)'

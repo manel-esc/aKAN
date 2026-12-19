@@ -1,0 +1,60 @@
+# Settings for akan/plot_kan_diagram.py: KAN diagram with the measured nonlinearity of every RNPU (no text)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+hardware_results: results/akan_hardware/20261021_120000   # a hardware inference folder or its hardware_results.npz,
+                                # or a training folder / rnpu_outputs*.npz of train_akan.py (simulation):
+                                # rnpu_outputs_trained.npz (before sparsity), rnpu_outputs_sparse.npz (before pruning),
+                                # rnpu_outputs.npz (final)
+
+# pruned and weak edges (sparsity in train_akan.py)
+pruned: compact                 # compact: redraw without pruned edges and dead nodes ([2,3,3,1] -> e.g. [2,1,1,1])
+                                # hide: keep the full layout, leave pruned edges out | fade: draw them faint | show
+importance_alpha: false         # opacity of every edge (and node) follows its importance = swing of the edge function
+                                #   / the largest in its layer; shows what a sparsity phase is fading out
+alpha_min: 0.12                 # opacity of the weakest edges (and of pruned ones with fade)
+importance_gamma: 1.0           # < 1: weak edges stay more visible, > 1: they fade faster
+
+panels: edge                    # edge: one panel per edge, phi(u) = sum of scale * I of its RNPUs vs the KAN input u
+                                # rnpu: one panel per RNPU (the RNPUs of an edge side by side)
+                                # both: every edge as a frame with its RNPU panels (quantity) and the edge function
+                                #   (edge_content) beside it; T split into the RNPUs, + junction out of them
+edge_content: sum               # panels edge: sum (the edge function) | overlay (every RNPU's scale * I, shades of blue)
+quantity: current               # panels rnpu: current: measured I vs applied input voltage | contribution: scale * I vs KAN input u
+points: all                     # all measured points | evaluation (without the extra calibration points)
+show_simulation: false          # also the surrogate prediction at the same voltages (grey line)
+
+# Look
+color: '#1f5fbf'                # measured points
+marker_size: 1.5
+alpha: 0.8
+node_size: 5.0                  # black node dots
+line_width: 0.8                 # black connections
+frame_width: 0.6                # frame of every panel
+panel_width_in: 0.45            # size of one panel [inch]
+panel_height_in: 0.38
+gap_rnpu_in: 0.04               # panels rnpu: gap between the RNPUs of one edge
+gap_edge_in: 0.14               # gap between the edges of one node
+gap_group_in: 0.35              # gap between the edge groups of two nodes
+node_to_panel_in: 0.35          # vertical distance between a node row and the panel row
+
+# panels both
+edge_panel_side: outer          # where the edge-function panel sits: outer (left half of a row: left, right half:
+                                #   right) | left | right | none
+edge_panel_valign: panels       # panels: level with the RNPU panels | top: centred on the frame's top border
+edge_panel_width_in: null       # null = panel_width_in
+edge_panel_height_in: null      # null = panel_height_in
+edge_panel_gap_in: 0.06         # gap frame <-> edge-function panel
+frame_pad_in: 0.06              # frame margin left / right of the RNPU panels
+frame_bottom_in: 0.12           # room inside the frame below the panels (the T split)
+frame_top_in: 0.16              # room inside the frame above the panels (the + junction)
+frame_color: '#d4d4d4'          # frame fill
+frame_edge_color: '#8c8c8c'
+frame_line_width: 0.6
+sum_bubble_in: 0.045            # radius of the + junction in a frame [inch]
+sum_bubble_single: false        # also a + junction for an edge with a single RNPU
+node_style: plus                # hidden and output nodes: plus (summing bubble) | dot
+node_bubble_in: 0.065           # radius of a + node [inch]
+panel_color: white              # background of the curve panels
+transparent: false              # transparent background (for assembling the figure elsewhere)
+
+output_dir: null                # null = results/figures/kan_diagram/<date_time>

@@ -1,0 +1,44 @@
+# Settings for akan/plot_hardware_regression.py: 1-D regression on hardware (target, runs, envelope per group)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+groups:                         # one entry per structure; every run: a hardware folder (or its hardware_results.npz)
+  - label: 2 RNPUs
+    color: '#0072B2'            # null = default (blue, purple, green, ...)
+    runs:
+      - results/akan/<run_a>/hardware_<date_time>
+      - results/akan/<run_b>/hardware_<date_time>
+  - label: 3 RNPUs
+    color: '#7B3FA0'
+    runs:
+      - results/akan/<run_c>/hardware_<date_time>
+
+condition: hardware             # hardware | hardware_recalibrated | hardware_uncorrected | simulation
+envelope: minmax                # minmax (all runs inside) | std 1 (mean +- 1 std) | quantile 10 90 | null (none)
+envelope_points: 400
+show_runs: true                 # every run as a line on top of its envelope
+show_points: false              # also the measured points
+
+target_label: Target
+xlabel: Input
+ylabel: Output
+xlim: null                      # e.g. [-1, 1]
+ylim: null                      # e.g. [-1.2, 1.2]
+legend_loc: upper left
+mse_legend: true                # second legend: average MSE per group (on each run's own points, vs the exact target)
+mse_legend_loc: lower right
+mse_title: Avg. MSE
+
+style:
+  width_in: 2.3                 # figure size [inch]
+  height_in: 1.55
+  font_size: 7
+  target_width: 1.0
+  run_width: 1.0
+  run_alpha: 1.0
+  envelope_alpha: [0.4, 0.5]    # per group (or one number)
+  mse_digits: 1                 # 3.2 x 10^-2
+  legend_frame: false
+margins: {left: 0.17, right: 0.98, bottom: 0.2, top: 0.97}
+
+output: results/figures/hardware_regression/sine     # without extension: .png, .pdf, .svg and _mse.csv
+formats: [png, pdf, svg]

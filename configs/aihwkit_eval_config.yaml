@@ -1,0 +1,46 @@
+# Settings for mlp_fixed/aihwkit_eval.py: HERMES-like MLPs (mlp_fixed, implementation: hermes) converted to AIHWKIT
+# analog layers, fine-tuned with hardware-aware training and evaluated under the PCM model.
+# Run in the aihwkit environment (WSL). Paths are relative to the folder you run from (or to the akan folder).
+
+runs: results/mlp_fixed_size_sweep/<hermes sweep folder>   # folder (every mlp_fixed.pt below it), a file, or a list
+device: cpu                     # cpu | cuda (cuda only with a CUDA build of aihwkit)
+hermes_clips: true              # keep the saturations the network was trained with (ReLU clipped at its INT8 range,
+                                #   output clipped at the output quantiser's range) as digital operations
+
+tile:                           # one HERMES core: 256 x 256; StandardHWATrainingPreset for everything else
+  size: 256                     # max input and output size of a tile (larger layers are split over several tiles)
+  inp_bits: 8                   # input DAC resolution (HERMES: 8-bit inputs)
+  adc_bits: 8                   # ADC resolution over the output range (preset: 8 bit)
+  digital_bias: true            # biases added digitally (HERMES local digital units), not stored in the crossbar
+  calibrate_ranges: true        # input (DAC) range and ADC bound of every layer from the training data, as the
+                                #   HERMES-like model calibrates its converters; false = the preset's fixed bounds
+                                #   (input range 3, ADC +-10 in normalised units for every layer)
+  adc_margin: 1.05              # ADC bound = this x the largest normalised output on the training data
+  range_quantile: 1.0           # 1.0 = the largest value; e.g. 0.999 to ignore rare outliers (they saturate)
+  learn_input_range: false      # false: keep the calibrated input ranges during fine-tuning (learning them moves the
+                                #   layer outputs away from the calibrated ADC bounds and costs accuracy)
+  forward: {}                   # any other aihwkit IOParameters field, e.g. {out_noise: 0.04, w_noise: 0.0175}
+
+hwa:                            # hardware-aware fine-tuning (0 epochs: convert only)
+  epochs: 100
+  optimizer: adam               # adam (AnalogAdam) | sgd (AnalogSGD)
+  learning_rate: 1.0e-3
+  lr_schedule: cosine           # cosine (to learning_rate / 100) | none
+  batch_size: 64
+  seed: 0                       # batch order and noise in training
+  modifier:                     # weight noise in the training forward pass (AIHWKIT WeightModifierParameter)
+    type: none                  # none | add_normal | mult_normal | pcm_noise | ... (add_normal 0.05 cost accuracy in
+    std_dev: 0.02               #   tests and did not help under the PCM model); relative to the largest |weight|
+
+evaluation:
+  points: test                  # test | train (the split of each run)
+  times:                        # conditions written into each run's results.json (names without underscores)
+    - {condition: pcm1h, t_s: 3600}      # 1 hour after programming
+    - {condition: pcm1d, t_s: 86400}     # 1 day after programming
+  convert_condition: pcmconv    # converted, no fine-tuning (at the first time; or convert_t_s); null = skip
+  n_draws: 10                   # programmings per condition (fresh programming noise each)
+  seed: 0
+
+write_results: true             # add the conditions to every run's results.json
+save_model: false               # save the fine-tuned analog network as mlp_aihwkit.pt in every run folder
+output_dir: null                # null = results/aihwkit_eval/<date_time>

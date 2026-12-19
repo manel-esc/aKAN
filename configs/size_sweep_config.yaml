@@ -1,0 +1,23 @@
+# Settings for experiments/size_sweep.py (one network type at several sizes, repeated trials each)
+# Paths are relative to the folder you run from (VS Code: the workspace folder).
+
+model: akan                 # akan | mlp | spline_kan | mlp_fixed
+base_config: configs/akan_training_config.yaml   # everything except the sizes and seeds
+
+# Sizes: every combination of these lists (cartesian product). Available per network:
+#   akan: hidden, edge_size  |  mlp: hidden  |  spline_kan: hidden, grid, k  |  mlp_fixed: hidden, lut_entries
+#   (mlp_fixed with implementation: hermes: hidden, weight_bits, weight_noise, adc_bits)
+sizes:
+  hidden: [[1], [3], [5], [5, 5]]
+  edge_size: [1, 2, 3]
+
+# Or an explicit list instead of the product (used when given), e.g.
+# configurations:
+#   - {hidden: [5], edge_size: 1}
+#   - {hidden: [5, 5], edge_size: 2}
+configurations: null
+
+n_trials: 3                     # trials per size, with the same seeds for every size
+vary: [split, init, training]   # seeds changed per trial (see trials_config.yaml)
+seed_offset: 0
+output_dir: null                # null = results/<model>_size_sweep/<task name>; <date_time> is appended

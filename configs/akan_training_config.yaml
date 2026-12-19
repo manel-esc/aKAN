@@ -1,0 +1,71 @@
+# Settings for akan/train_akan.py
+# Paths are relative to the folder you run from (or to the akan folder).
+
+task_config: configs/tasks/sin1d.yaml           # the task (configs/tasks/)
+training_config: configs/training/default.yaml  # the training settings (configs/training/)
+task: {}                        # optional single overrides, e.g. {seed: 3}
+training: {}                    # optional single overrides, e.g. {epochs: 500}
+
+surrogate: results/surrogate/surrogate_data_2026_10_09_153915/surrogate_models/20261010_140000/surrogate.pt
+
+akan:
+  hidden: [5]                   # hidden layer widths; input/output sizes come from the task
+  edge_size: 2                  # RNPUs per edge
+  input_electrode: random       # random, or a physical electrode number used as input by every RNPU
+  input_electrode_choices: all  # all, or a list of physical electrodes allowed as input, e.g. [1]
+  input_mapping: edge_w         # u in [-1, 1] -> input voltage, always inside the allowed range:
+                                #   edge_w  V = w*u (one w per edge) | edge_wb  V = w*u + b (per edge)
+                                #   rnpu_w  V = w*u (one w per RNPU) | rnpu_wb  V = w*u + b (per RNPU)
+                                #   endpoints  V(u=-1), V(u=+1) per RNPU (the earlier scheme)
+  input_groups: null            # edge_w / edge_wb: split every edge into this many groups of consecutive RNPUs, each
+                                #   group with its own w (and b); must divide edge_size. null / 1 = one per edge,
+                                #   edge_size = one per RNPU. E.g. edge_size 6, input_groups 2: RNPUs 0-2 share one
+                                #   w, b and RNPUs 3-5 another
+  output_mode: absolute         # absolute: I(V) ; relative_0V: I(V) - I(input electrode at 0 V)
+  voltage_ranges: null          # null = ranges of the surrogate training data, or e.g. {0: [-1.0, 0.5], 1: [-0.6, 0.6]}
+  range_penalty: 0.1            # weight of the penalty on hidden-layer inputs outside [-1, 1]
+  # Robustness to hardware noise and surrogate error (both are amplified by the gain |s·a| of an RNPU; a small current
+  # swing needs a large gain). See the 'Current swing and gain per RNPU' table in the report.
+  noise_floor_nA: 0.0           # training noise floor [nA], added in quadrature to the measured noise model; set it to
+                                #   about the surrogate's test RMSE so training sees the surrogate error too. > 0 turns
+                                #   training noise on (as train_with_noise). The 'with noise' results stay the measured model
+  noise_factor: 1.0             # training noise = measured noise model x this (e.g. 2 for a margin); != 1 turns it on
+  scale_l2: 0.0                 # L2 penalty on the current-to-output gains: scale_l2 * sum (s·a)^2 (|s| in hidden
+                                #   layers). Deterministic version of the floor: scale_l2 = σ² acts like a noise of σ nA
+                                #   on every last-layer RNPU (MSE loss), e.g. 0.09 ~ 0.3 nA
+  init_seed: null              # random electrode choice and initial voltages (null = training.seed)
+
+sparsity:                       # prune hidden nodes (or edges) of an over-sized KAN (off by default)
+  enabled: false
+  init_from: null               # a trained kan.pt to start from (its architecture, settings and split.npz are used;
+                                #   training.epochs is skipped). null = train normally first for training.epochs
+                                #   (0 = start the sparsity phase from the random initialisation)
+  level: node                   # node: penalty on G_h = ||s||_2 over all RNPUs of the OUTGOING edges of every hidden
+                                #   node; pruning removes whole hidden nodes (as Liu et al., KAN)
+                                # edge: penalty on g_ji = ||s_ji||_2 per edge (ratio per node); prunes single edges
+  measure: swing                # what the penalty measures per node (or edge):
+                                #   swing: std of the outgoing edge functions over the batch = what the node really
+                                #     passes on (default; the same quantity the pruning decides on)
+                                #   gain: the output gains only (can be dodged: a small gain on an RNPU with a large
+                                #     current swing still passes the full signal)
+  form: ratio                   # ratio: sum G / sqrt(sum G^2) - 1 per hidden layer (node) or per node over its
+                                #   incoming edges (edge): concentrates on few nodes / edges; cannot be lowered by
+                                #   rescaling all gains (the next layer / out_scale could compensate that)
+                                # group_l1: plain sum (for comparison: shrinks all gains instead of pruning)
+  prune_inputs: false           # level node: also penalise and prune input features (by their outgoing edges)
+  lambda: 1.0e-4                # penalty weight (after the ramp); the ratio penalty is ~1 per layer / node, sweep
+                                #   ~1e-4..1e-1 against the size of the loss
+  ramp_epochs: 200              # lambda grows linearly from 0 over these epochs of the sparsity phase
+  epochs: 1000                  # sparsity phase
+  learning_rate: null           # null = continue at the learning rate the training ended with (lr_final with a
+                                #   cosine schedule), constant; a value = restart at it (with training.lr_schedule)
+  prune_threshold: 0.02         # node: remove a hidden node if its largest incoming or largest outgoing edge swing
+                                #   (std over the training data) < this x the largest in its layer (Liu et al.: 1e-2)
+                                # edge: prune an edge if its swing < this x the largest edge into the same node
+                                # hidden nodes left without incoming or outgoing edges go too
+  finetune_epochs: 1000         # after pruning, without the penalty (training.keep_best applies; the pruned
+                                #   network itself counts as a candidate)
+  finetune_learning_rate: null  # null = continue at the learning rate the sparsity phase ended with, constant
+
+output:
+  dir: null                     # null = results/akan/<date_time>; a set folder becomes <folder>_<date_time>

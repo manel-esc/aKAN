@@ -1,0 +1,40 @@
+# Settings for experiments/hw_design_space.py: projected aKAN energy versus the RNPU operating range and settling time,
+# compared with the digital spline KAN (Fig. 4c). The aKAN design, the spline KAN and all hardware parameters come from
+# hw_config (families.akan and families.spline_kan, with their run folders; families.akan.power_nW must be set).
+
+hw_config: configs/hw_compare_config.yaml
+output_dir: null                         # null = results/hw_design_space/<date_time>
+from_csv: null                           # a saved hw_design_space.csv: only replot (no recomputation)
+
+tia_settle: null                         # null = as in hw_config | separate = summing TIAs settle in settle_ns after the
+                                         #   RNPUs | with_rnpu = together with the RNPUs, in max(t_RNPU, settle_ns)
+reference_half_range_V: 2.0              # range of the current devices (+-2 V), where the hw_compare values hold
+half_range_V: {min: 0.5, max: 2.0, n: 31}             # swept electrode half range V_r (V)
+t_rnpu_ns: {min: 10, max: 10000, n: 31, log: true}    # swept RNPU settling time per layer (ns)
+
+scaling:
+  power_exponent: 2.0                    # RNPU power ∝ V_r^n (2 = resistive device): 50 nW at 2 V -> 12.5 nW at 1 V
+  current_exponent: null                 # electrode currents ∝ V_r^m; null = n - 1 (I = P / V)
+  scale_currents: true                   # hold bias of mapping stages / control buffers and TIA full scale ∝ current
+  scale_supply: true                     # supply of mapping stages, input buffers and control buffers = 2 V_r + headroom
+  headroom_V: 0.5                        # 4.5 V at +-2 V, as in hw_compare
+  scale_first_gain: true                 # first-layer mapping gain = 2 V_r / DAC range (6.7 at +-2 V)
+  dac_range_V: 0.6                       # input DAC output range
+
+plot:
+  ratio_limit: 10                        # colour scale from 1/limit to limit (log, centred on 1)
+  colors: ['#2166ac', '#eeeeee', '#c4572a']   # aKAN lower energy | equal | spline KAN lower energy
+  contours: [0.25, 0.5, 2, 4]            # dotted ratio contours (the equal-energy line is always drawn)
+  points:                                # marked design points (also tabulated in hw_design_space.md)
+    - {label: 'this work', V: 2.0, t_ns: 1000, marker: '*', size: 10, color: 'white', offset: [-30, -12]}
+    - {label: '±1 V, 100 ns', V: 1.0, t_ns: 100, marker: 'o', size: 5, color: 'white', offset: [5, 4]}
+  xlabel: RNPU settling time per layer
+  ylabel: 'Electrode voltage range, ±V (V)'
+  cbar_label: 'E$_\mathrm{aKAN}$ / E$_\mathrm{spline\ KAN}$'
+  energy_label: Energy per inference (pJ)
+  line_t_ns: [100, 1000, 10000]          # settling times shown in the energy-vs-range plot
+  line_colors: ['#004488', '#6699cc', '#99aacc']
+  label_fontsize: 6
+  legend_fontsize: 7
+  figsize: [3.5, 3.0]
+  formats: [png, pdf, svg]

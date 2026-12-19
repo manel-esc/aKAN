@@ -1,0 +1,16 @@
+# Training settings for the large real datasets (skin, cod_rna) (optimizer, epochs, batch, seed). Shared by the networks through training_config.
+
+training:
+  optimizer: adam               # adam, adamw, sgd
+  learning_rate: 1.0e-3
+  weight_decay: 0.0
+  lr_schedule: none              # none | cosine (learning_rate -> lr_final) | step (x lr_step_gamma every lr_step_epochs)
+  lr_final: null                # cosine: final learning rate (null = learning_rate / 100)
+  epochs: 50
+  batch_size: 1024
+  class_weight: none            # classification: none | balanced (loss weights N / (K n_c) from the training split)
+  keep_best: false              # keep the epoch with the best training metric
+  seed: 0                       # batch order
+  device: auto                  # auto, cpu, cuda
+  train_with_noise: false       # aKAN only: add the measured device noise to every RNPU output during training
+  noise_eval_repeats: 20        # aKAN only: repeats for the 'with noise' evaluation

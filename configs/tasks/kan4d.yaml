@@ -1,0 +1,11 @@
+# Task 'kan4d' (common/datasets.py). Used by every network through task_config.
+# 4-D example of Liu et al. (KAN, 2024); its exact KAN representation has shape [4, 4, 2, 1].
+
+task:
+  type: regression
+  name: kan4d                   # y = exp(c [sin(pi (x1^2 + x2^2)) + sin(pi (x3^2 + x4^2))]), x in [-1, 1]^4
+  exp_factor: 0.5               # c: 0.5 as in Liu et al.; 1.0 for exp(sin(...) + sin(...)) without the 1/2
+  n_samples: 3000               # 4 inputs: more samples than for the 2-D tasks
+  noise: 0.0
+  test_fraction: 0.2            # 80/20 train/test split
+  seed: 0                       # split seed (and the drawn samples)

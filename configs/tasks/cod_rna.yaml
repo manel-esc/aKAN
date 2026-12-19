@@ -1,0 +1,11 @@
+# Task 'cod_rna' (common/datasets.py). Used by every network through task_config.
+
+task:
+  type: classification
+  name: cod_rna                 # cod-rna (LIBSVM), 8 features, class 1 = label +1
+  path: [data/cod-rna, data/cod-rna.t]   # LIBSVM file(s); a list is concatenated
+  max_samples: null
+  binary_output: single
+  stratify: true
+  test_fraction: 0.2             # 80/20 train/test split
+  seed: 0                       # split seed (and, for built-in datasets, the drawn samples)

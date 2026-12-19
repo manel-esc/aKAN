@@ -1,0 +1,13 @@
+# Settings for spline_kan/eval_fixed_point.py: test error of trained spline KANs evaluated in 16-bit fixed point,
+# as the digital hardware of the hardware comparison computes them (no retraining).
+# Paths are relative to the folder you run from (or to the akan folder).
+
+paths:                          # run folders or sweep folders (every spline_kan.pt below them is evaluated)
+  - results/spline_kan_size_sweep/kan2d_20261115_132057
+bits: 16                        # word length of every fixed-point value (sign included)
+silu: fold                      # base branch w_b SiLU written to results.json: fold = fitted into the cubic of every
+                                #   interval (no LUT, as costed in hw_compare) | lut = SiLU LUT + 1 MAC (both are
+                                #   always reported in fixed_point_eval.md)
+lut_entries: 16                 # SiLU LUT size (mode lut)
+condition: null                 # name of the new condition in results.json; null = fixed<bits> (fixed16)
+write_results: true             # add the condition to every run's results.json (false: only fixed_point_eval.md / .json)

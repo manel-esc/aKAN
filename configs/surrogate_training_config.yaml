@@ -1,0 +1,36 @@
+# Settings for surrogate_training.py
+# The model has one output: I_x, the absolute current at input voltage x [nA].
+# Paths are relative to the folder you run from (VS Code: the workspace folder).
+
+data:
+  files:                        # one or more surrogate_data.npz files (same control electrodes)
+    - results/surrogate/surrogate_data_2026_10_09_153915/surrogate_data.npz
+  zero_levels: mean             # 0 V readings as training points at x = 0: mean (one per configuration), all, none
+  include_reference: false      # also train on the drift-reference runs
+  drift_correction: true        # rescale by the reference gain, interpolated over time
+  split: [0.8, 0.1, 0.1]        # train / validation / test, by control configuration
+  split_seed: 0
+
+model:
+  hidden_layers: 5              # number of hidden layers
+  width: 90                     # units per hidden layer
+  activation: relu              # relu, leaky_relu, elu, gelu, silu, tanh, sigmoid, softplus
+  normalize_inputs: false       # optional scaling of inputs/outputs (off: raw volts in, nA out)
+  normalize_outputs: false
+
+training:
+  optimizer: adam               # adam, adamw, sgd
+  learning_rate: 1.0e-4
+  weight_decay: 0.0
+  epochs: 100
+  batch_size: 128
+  loss: mse                     # mse, or weighted_mse (weights 1/sigma(I_x)^2 from the measured noise)
+  keep_best: true               # keep the epoch with the lowest validation loss
+  seed: 0
+  device: auto                  # auto, cpu, cuda
+
+noise_model:
+  type: fit                     # fit: sigma = sqrt(a^2 + (b*|I_x|)^2); table: interpolate the binned values
+
+output:
+  dir: null                     # null = <data folder>/surrogate_models/<date_time>; a set folder becomes <folder>_<date_time>

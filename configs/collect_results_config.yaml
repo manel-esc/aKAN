@@ -1,0 +1,123 @@
+# Settings for experiments/collect_results.py: one table and plot from many training runs
+# Paths are relative to the folder you run from (or to the akan folder).
+
+paths:                          # folders (searched recursively for results.json) or single results.json files
+  - results/akan_size_sweep
+  - results/mlp_size_sweep
+  - results/spline_kan_size_sweep
+task: moons                     # only runs of this task (null = all; a warning is printed when tasks are mixed)
+models: null                    # e.g. [akan, mlp] or [akan, mlp_tanh]; null = every network found (akan, akan_hardware,
+                                #   mlp_relu, mlp_tanh, spline_kan; the MLP is split by its activation)
+
+colors: null                    # one colour per network; null = Paul Tol high-contrast: akan blue #004488,
+                                #   mlp_relu yellow #DDAA33, mlp_tanh red #BB5566, spline_kan black #000000
+                                #   (e.g. {akan: '#004488'} to change some of them). Markers: aKAN diamond,
+                                #   MLP ReLU circle, MLP tanh square, spline KAN triangle
+
+split: test                     # test or train, for the summary table and the plot
+metric: null                    # plotted metric; null = accuracy (classification) / rmse (regression)
+table_metrics: null             # metrics in summary.md; null = accuracy, balanced accuracy, f1, mcc, roc auc /
+                                #   rmse, r2 (summary.csv and runs.csv always have every metric)
+show_std: false                 # error bars (± std over the runs) in the plot; the tables always have the std
+annotate: false                 # write the size next to every point of the plot
+connect: false                  # join the sizes of one network with a line (in order of parameters)
+width_in: 4.0                   # plot size [inch]
+height_in: 3.0
+
+output_dir: null                # null = results/collected/<date_time>
+
+scaling:                        # scaling figure (scaling.png / .pdf / .svg), as Fig. 3 of the paper
+  enabled: true
+  metric: null                  # null = accuracy (classification) / rmse (regression); e.g. balanced_accuracy,
+                                #   roc_auc, mcc, f1 / mse, mae, r2
+  percent: auto                 # auto: accuracy-type scores in % (100 % max) | true | false
+  percent_ticks: false          # false: ticks 60, 70, ... and the label 'Accuracy (%)' | true: ticks 60 %, 70 %, ...
+  value: mean                   # the plotted point of every size, over its runs: mean | median | best
+  # ---- the front of every network (what the line shows and what the target uses)
+  front: pareto                 # pareto: the sizes that set a new best (no smaller size is better), as a running best
+                                # monotone: weighted isotonic regression over every size (weights = runs): a soft
+                                #   front, an odd size is pooled with its neighbours instead of setting the level
+  front_value: median           # the value of a size for the front (and the level the line is drawn at):
+                                #   median: robust to a few lucky / failed runs (recommended) | mean | best |
+                                #   conservative: mean minus conservative_k standard errors (scores; errors: plus),
+                                #     so sizes with a large spread or one run count less
+  conservative_k: 1.0
+  min_runs: 1                   # sizes with fewer runs are plotted but cannot set the front (e.g. 3)
+  line: staircase               # staircase: the front as steps (best reached up to that size) | smooth: a smooth
+                                #   monotone line through the front | fit: the trend line of `fit` (power / hinge) |
+                                #   none
+  # ---- iso-performance target: the level the networks are compared at, and the smallest size reaching it
+  target: null                  # null (none) | a number (accuracy-type in % or as a fraction, e.g. 99 or 0.99;
+                                #   errors in their units) | common: the best level EVERY network's front reaches
+                                #   (the worst of the networks' best values), minus target_slack
+  target_slack: 0.0             # common: how much looser: scores in the plotted units (% points), errors a factor
+                                #   (0.1 = 10 % above)
+  target_markers: true          # ring around the smallest size of every network that reaches the target
+  target_drop: true             # dotted line from that size to the target line
+  target_label: true            # the target value written on its line
+  target_label_pos: left        # left | right
+  target_text: null             # own text instead of the value, e.g. 'iso-accuracy 99 %'
+  target_color: '#808080'
+  select: all                   # which sizes are shown and fitted, per network:
+                                #   trend: the trend of the best sizes (Pareto front), then every size within
+                                #          `tolerance` of it or better; sizes far below the trend are left out and
+                                #          the line is fitted again on the sizes shown
+                                #   pareto: only the Pareto front (no smaller network is as good or better)
+                                #   all: every size
+  tolerance: null               # select trend: how far below the trend a size may be; null = 5 percentage points
+                                #   (accuracy-type scores; 0.05 or 5 both work) / 0.3 decades (errors, a factor 2)
+  refit: true                   # select trend: fit the line again on the sizes shown (false: keep the Pareto fit)
+  robust: true                  # robust (soft L1) least squares, so single odd sizes do not pull the line
+  show_omitted: false           # also the left-out sizes, faint
+  conditions: [clean]           # [clean] or [clean, noisy] (aKAN with device noise, open markers)
+  model_conditions: {spline_kan: fixed16}   # per network instead of `conditions`, e.g. {spline_kan: fixed16} (16-bit fixed-point
+                                #   evaluation from spline_kan/eval_fixed_point.py, as costed in hw_compare), or
+                                #   {akan: noisy, spline_kan: fixed16}; the legend then shows no condition
+  # hardware inferences (akan_hardware_inference.py folders below `paths`, e.g. results/akan/<run>/hardware_<date>,
+  # which a search of results/akan... already finds): network akan_hardware, pentagon markers, at the parameter count
+  # of the KAN they ran
+  hardware_condition: hardware  # hardware | hardware_recalibrated | hardware_uncorrected
+  hardware_link: true           # dotted line from the simulation of the same KAN on the same points (short dash) to
+                                #   the hardware result
+  hardware_line: false          # also a front line through the hardware points (usually too few)
+  models: null                  # e.g. [akan, mlp_relu, spline_kan]; null = all
+  fit: auto                     # auto: power (errors) / hinge (accuracies) | power | hinge | none
+                                #   power: straight line on log-log axes; hinge: straight rise on the log x axis
+                                #   up to a ceiling (two straight lines)
+  ceiling: null                 # hinge: null = fitted together with the rise | max (the best size) | a number
+                                #   (1.0 or 100 for 100 %)
+  knee: null                    # hinge: set the knee by hand, per network, e.g. {spline_kan: 75}: the ceiling is the
+                                #   median of the sizes from the knee on (or `ceiling`), the rise is fitted to the
+                                #   sizes before it and meets the ceiling at the knee; null = fitted
+  fit_extend: null              # [x_min, x_max] of the drawn trend lines; null = the range of the points (+30 %)
+  labels: none                  # none | pareto (the Pareto sizes) | all (every size shown) | per network the sizes as in runs.csv, e.g.
+                                #   {spline_kan: ['2x2x1 G3'], akan: ['2x3x1 E2'], mlp_relu: ['2x16x1']}
+                                #   or with an own offset: {spline_kan: [{size: '2x2x1 G3', offset: [-30, 6]}]}
+  label_subscript: value        # value: [2, 3, 1]_5 | named: [2, 3, 1]_{G=5} / _{E=2} | none
+  label_fontsize: 6
+  label_offset: [3, 3]          # default offset of a label from its point [points]
+  xlim: null                    # e.g. [10, 10000]
+  ylim: null                    # in the plotted units, e.g. [60, 101] (%); null = automatic (accuracies up to 101 %)
+  xlog: true
+  ylog: null                    # null = log for rmse / mse / mae, linear otherwise
+  minor_grid: auto              # auto: minor grid on log axes only (x for accuracies, both for errors) | both | x |
+                                #   y | none
+  xlabel: null                  # null = 'Number of parameters'
+  ylabel: null                  # null = e.g. 'Accuracy (%)', 'MSE'
+  legend: true
+  legend_loc: best              # any matplotlib location, or 'above' (one row above the plot; set margins.top)
+  legend_ncol: 2                # legend_loc above: columns
+  # style (as the paper figures): font 7 pt, light grey grid, grey spines, ticks outside, markers with a thin
+  # white edge, lighter dashed trend lines
+  font_size: 7
+  marker_size: 22               # marker area [points^2]
+  marker_scale: null            # per network, x marker_size; null = akan 0.65 (diamond), akan_hardware 1.5
+                                #   (pentagon), others 1; e.g. {akan: 0.6, akan_hardware: 1.6}; one condition only:
+                                #   'network:condition', e.g. {'akan:noisy': 0.4} (then open_marker_scale is not used)
+  open_marker_scale: 0.6        # open markers (2nd condition, e.g. noisy) x this, as their coloured rim adds size
+  marker_edge_width: 0.5        # white edge around the markers
+  guide_lighten: 0.35           # trend line = the network colour mixed with this much white
+  width_in: 2.5                 # figure size [inch]
+  height_in: 1.8
+  margins: null                 # e.g. {left: 0.24, right: 0.98, bottom: 0.24, top: 0.95} (fractions of the figure)
+  auto_margins: true            # move the margins in where tick or axis labels would be cut off (same figure size)

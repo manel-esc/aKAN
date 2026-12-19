@@ -1,0 +1,46 @@
+# Settings for experiments/hw_sweep.py: energy and area vs test error for every run of the size sweeps (panel b).
+# The hardware numbers (aKAN peripherals and tau, digital calibration, HERMES chip) come from hw_config, so the
+# panel and the hw_compare table always use the same assumptions.
+
+hw_config: configs/hw_compare_config.yaml
+output_dir: null                         # null = results/hw_sweep/<date_time>
+from_csv: null                           # a saved hw_sweep.csv: only replot (no recomputation)
+max_error: 1.0                           # leave out runs with a test error above this (diverged / overflowed runs)
+
+families:                                # sweeps: size-sweep folders (every results.json below them is one run)
+  akan:
+    sweeps: [results/akan_size_sweep/kan2d_20261115_103851]
+    exclude: []                          # runs whose path contains one of these strings are left out
+    metric: noisy                        # error shown: noisy (with device noise) | clean
+  mlp_digital:
+    sweeps: [results/mlp_fixed_size_sweep/digital_tanhlut_20261118_155124]
+    exclude: [weight_noise0.02, hidden256x256]   # 0.02 runs are copies (no weight noise in digital); 256x256 overflows
+    metric: clean
+  spline_kan:                            # optional (empty list = left out)
+    sweeps: [results/spline_kan_size_sweep/kan2d_20261115_132057]
+    exclude: []
+    metric: fixed16                      # run spline_kan/eval_fixed_point.py on the sweep first
+  hermes:                                # optional (empty list = left out)
+    sweeps: [results/mlp_fixed_size_sweep/hermes_pruned_20261118_091610]
+    exclude: [weight_noise0.02]
+    metric: clean
+
+plot:
+  show: both                             # trials (every run) | median (one marker per architecture) | both
+  front: true                            # line through the lower-left (Pareto) front of each series
+  front_style: line                      # line | staircase
+  ranges: false                          # vertical bars: low-high bounds of the hardware inputs (median markers)
+  tau: all                               # aKAN energy: all, or a list of tau values in s, e.g. [1.0e-8]
+  target: 0.04                           # dotted vertical line at the target error (null = none)
+  error_label: Test RMSE
+  energy_label: Energy per inference (J)
+  area_label: Area (mm$^2$)
+  xlim: null                             # e.g. [0.01, 1]
+  xticks: null                           # null = 1-2-5 sequence, or a list, e.g. [0.02, 0.05, 0.1, 0.2]
+  energy_ylim: null
+  area_ylim: null
+  figsize: [3.5, 3.0]                    # inches, one file per quantity (merge manually)
+  marker_size: 30
+  legend_fontsize: 7
+  legend_loc: best
+  formats: [png, pdf, svg]

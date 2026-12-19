@@ -1,0 +1,31 @@
+# Settings for akan/plot_node_gains.py: redraw node_gains.csv of a sparsity run (akan/train_akan.py)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+csv: results/akan/<run>/node_gains.csv   # a node_gains.csv or its run folder; a list = each one on its own
+layers: null                    # which node layers (1, 2, ...); null = all in the csv
+separate: true                  # true: one file per layer (node_gains_layer<k>.*, same axes box and y range in every
+                                #   file, to merge by hand) | false: all layers side by side in one file
+formats: [png, pdf, svg]        # pdf / svg keep text and lines editable (Illustrator)
+output_dir: null                # null = next to the csv
+
+ylim: null                      # [low, high]; null = the same decades for every layer, from all drawn values
+xlim: null                      # [first, last] epoch; null = all
+pruned_after: hide              # hide: a pruned node's line stops at pruning (no drop to 1e-10) | show
+pruned_floor: 1.0e-9            # values at or below = pruned (the csv writes 1e-10 for removed nodes)
+phase_lines: true               # dotted lines where the sparsity phase and the fine-tuning start
+colors: null                    # null = Tol high contrast blue, red, yellow (as the scaling plots), then Tol muted
+xlabel: Epoch
+ylabel: null                    # null = $G_h$
+ylabel_first_only: false        # true: y label only on the first layer's figure
+x_ticks: 4                      # about this many epoch ticks
+titles: true                    # 'hidden layer k' above every figure
+legend: true
+legend_loc: lower right         # after pruning the lower part is usually empty
+legend_frame: true              # white background behind the legend (no border)
+
+style:
+  width_in: 2.2                 # one layer's figure
+  height_in: 1.7
+  font_size: 7
+  line_width: 1.0
+margins: {left: 0.22, right: 0.94, bottom: 0.22, top: 0.88}   # separate: fixed, so every file has the same axes box

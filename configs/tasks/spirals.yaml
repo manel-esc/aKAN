@@ -1,0 +1,15 @@
+# Task 'spirals' (common/datasets.py). Used by every network through task_config.
+# Two interleaved spiral arms (one per class) in [-1, 1]^2; more turns = harder.
+
+task:
+  type: classification
+  name: spirals
+  n_samples: 1000
+  turns: 1.0                    # windings of every arm around the centre (1 = easy; 1.5, 2, 3 = harder)
+  noise: 0.05                   # std of the Gaussian noise on both coordinates (0 = points exactly on the arms)
+  r_min: 0.1                    # radius where the arms start (they end at radius 1)
+  equal_spacing: true           # points uniform along the arms (false: uniform in angle, denser near the centre)
+  binary_output: single         # single = one output node (class 1 if output > 0) | two = one node per class
+  stratify: true                # stratified split (same class balance in train and test)
+  test_fraction: 0.2            # 80/20 train/test split
+  seed: 0                       # split seed (and the drawn samples)

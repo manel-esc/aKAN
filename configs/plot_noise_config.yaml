@@ -1,0 +1,23 @@
+# Settings for measurements/plot_noise.py: std vs mean of repeated readings, one fitted noise model for all devices
+# Paths are relative to the folder you run from (or to the akan folder).
+
+devices:                        # one entry per device; files: one or a list of measurement files of that device
+  - label: Device 1
+    files: [results/surrogate/surrogate_data_2026_10_09_153915/surrogate_data.npz]
+  # - label: Device 2
+  #   files: [results/surrogate/<other device>/surrogate_data.npz, results/transfer_curves/<...>/transfer_curves.npz]
+
+quantity: absolute              # absolute: std of I_x vs |mean I_x| (the surrogate's noise model)
+                                # difference: std of I(x) - I(0 V) vs max(|I_x|, |I_0V|)
+per_device_fits: false          # also draw one fitted model per device (dashed)
+show_pooled: false              # show the pooled bins the model is fitted to
+
+width_in: 3.2                   # figure size [inch]
+height_in: 2.4
+marker_size: 2
+alpha: 0.35
+colors: null                    # e.g. ['#4c9bd6', '#e8b44a']; null = matplotlib defaults
+xlabel: null                    # null = $|\mu(i_s)|$ (nA)
+ylabel: null                    # null = $s(i_s)$ (nA)
+
+output_dir: null                # null = results/figures/noise/<date_time>

@@ -1,0 +1,38 @@
+# Settings for akan/plot_pruning_summary.py: cost of pruning over seeds (error with noise and RNPUs per stage)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+runs:                           # folders with sparsity runs of train_akan.py (searched for results.json), e.g. the
+  - results/akan_size_sweep/kan2d_pruned_<date>/hidden3x3_edge_size3      #   size-sweep folder with the 5 trials
+only_shape: null                # e.g. [2, 1, 1, 1]: only the seeds that ended in this KAN (the count of every final
+                                #   shape over all seeds is printed either way)
+metric: noisy                   # noisy: with the measured device noise (mean over noise_eval_repeats draws) | clean
+split: test
+stages: [trained, sparse, pruned, finetuned]
+stage_labels: null              # e.g. {trained: 'Dense', finetuned: 'Pruned'}; null = Trained, Sparse, Pruned,
+                                #   Pruned + fine-tuned
+
+reference:                      # the small KAN trained directly (e.g. a size sweep of [2,1,1,1]): dashed line
+  null                          #   + its +- std band over the seeds; null = none
+reference_label: null           # legend text; null = '[2, 1, 1, 1] trained directly (12 RNPUs)'
+
+hardware: null                  # hardware results per stage: {finetuned: [results/akan/<run>/hardware_<date>, ...],
+                                #   trained: [...]}, red pentagons
+hardware_condition: hardware    # hardware | hardware_recalibrated | hardware_uncorrected
+
+show_seeds: true                # every seed as a dot on its bar
+show_rnpus: true                # number of RNPUs above every bar
+ylog: false
+ylim: null
+ylabel: null                    # null = 'Test RMSE with noise'
+legend: true
+legend_loc: upper left           # reference and hardware entries
+color: null                     # null = Tol high contrast blue (aKAN, as in the scaling plots)
+
+style:
+  width_in: 2.6
+  height_in: 1.9
+  font_size: 7
+  bar_alpha: 0.85
+margins: {left: 0.2, right: 0.97, bottom: 0.2, top: 0.95}
+formats: [png, pdf, svg]
+output_dir: null                # null = results/figures/pruning_summary/<date_time>

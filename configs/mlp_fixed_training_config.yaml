@@ -1,0 +1,55 @@
+# Settings for mlp_fixed/train_mlp_fixed.py: digital 16-bit fixed-point tanh-LUT MLP (QAT, bit-exact evaluation)
+# or a HERMES-like analog in-memory MLP (noise-aware training, evaluation with programming noise)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+task_config: configs/tasks/kan2d.yaml           # the same task / training files as the networks you compare with
+training_config: configs/training/default.yaml
+task: {}                        # optional single overrides
+training: {epochs: 1000}        # QAT usually needs more epochs than float training
+
+mlp_fixed:
+  implementation: digital       # digital: 16-bit fixed point + tanh LUT (bit-exact, RTL export) | hermes: behavioural
+                                #   model of IBM's HERMES PCM in-memory chip (settings below 'HERMES-like')
+  hidden: [32, 32]              # hidden layer widths
+  activation: tanh_lut          # tanh_lut (the RTL) | tanh (exact tanh, quantised output) | relu (references only)
+  lut_mode: Dy                  # Dy: equal steps of tanh, entries = interval middles, max error 1/(2E) (recommended)
+                                #   Dx: equal input steps up to lut_x_max | legacy: the original LUT (max error 0.26)
+  lut_entries: 16               # LUT size E (RTL: LUT_SIZE)
+  lut_x_max: 4.0                # Dx / legacy: input range covered by the breakpoints
+  qformats:                     # [integer bits, fractional bits], plus a sign bit (16-bit words)
+    input: [1, 14]              #   layer inputs (first layer: the scaled inputs in [-1, 1]; then the LUT outputs)
+    parameters: [3, 12]         #   weights and biases
+    accumulator: [13, 26]       #   frac = input frac + parameter frac
+    preactivation: [3, 12]      #   hidden layers, before the LUT (also the breakpoints' format)
+    lut: [1, 14]                #   LUT entries; frac must equal the input frac
+    output: [1, 14]             #   last layer (range +-2)
+  rounding: half_away           # half_away (round half away from zero) | legacy (the original RTL: negatives rounded up)
+  overflow: saturate            # saturate | wrap (the original RTL kept the low 16 bits of the pre-activation)
+  output_margin: 1.0            # regression: training targets' range -> hardware output z in [-margin, margin]
+  logit_scale: 4.0              # classification: logits = logit_scale * z (the decision is the sign / argmax of z)
+  target_mse: 1.0e-3            # regression: report whether the test MSE (target units) reaches this
+  export_hex: false             # write sim/ (weights, LUT, test vectors, rtl_params.json) for mlp_fixed/hw/flow.py
+  parallelization: null         # RTL MACs in parallel per layer, e.g. [4, 4, 1] (null = 1 each); export only
+  init_seed: null               # null = training.seed
+
+  # HERMES-like (implementation: hermes; Le Gallo et al., Nature Electronics 2023). 'activation' then is relu (every
+  # core) | tanh_pwl (the chip's tanh: tanh_bins bins, linear interpolation) | tanh (exact, reference).
+  # Sweepable in size_sweep: hidden, weight_bits, weight_noise, adc_bits.
+  weight_bits: null             # null = analog conductances (only the programming error); or e.g. 3 / 4: rounded
+                                #   to that many signed levels first
+  weight_noise: 0.03            # programming error, std as a fraction of the layer's largest |W| (Wmax), drawn
+                                #   once per programming. ASSUMPTION: the paper gives no std; its programming stops
+                                #   within +-5 of Gmax = 80 / 160 ADC counts (one / two devices per polarity:
+                                #   ~0.036 / ~0.018 if uniform) and it quotes ~3 bit / 3-4 bit effective precision
+  weight_scaling: layer         # layer (G = W Gmax / Wmax, as in the paper) | channel (per output row)
+  adc_bits: 12                  # per polarity (the chip: two unsigned 12-bit values)
+  adc_noise: 0.0                # ADC / read noise, std as a fraction of the ADC full scale
+  adc_margin: 1.0               # ADC full scale = this x the largest pre-activation seen in training
+  act_bits: 8                   # INT8 activations between layers (and of the input)
+  tanh_bins: 18                 # tanh_pwl
+  tanh_range: 4.0               # tanh_pwl: equal segments over [-range, range], saturated outside
+  output_bits: 8                # last layer read out as INT8 over [-1.1 m, 1.1 m] (m = output_margin); null = FP16
+  train_noise_factor: 1.0       # noise-aware training: programming / read noise x this at every training step
+
+output:
+  dir: null                     # null = results/mlp_fixed/<date_time>; a set folder becomes <folder>_<date_time>

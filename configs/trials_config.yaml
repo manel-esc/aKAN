@@ -1,0 +1,11 @@
+# Settings for experiments/trials.py (repeated trials of one network with different seeds)
+# Paths are relative to the folder you run from (VS Code: the workspace folder).
+
+model: akan                 # akan | mlp | spline_kan
+base_config: configs/akan_training_config.yaml   # the training config of that network
+                                # (mlp / spline_kan: their config; its kan_config sections are merged in)
+n_trials: 5
+vary: [split, init, training]   # seeds changed per trial: split = task.seed, init = <network>.init_seed,
+                                #   training = training.seed
+seed_offset: 0                  # trial t uses seed seed_offset + t
+output_dir: null                # null = results/<model>_trials/<task name>; <date_time> is appended

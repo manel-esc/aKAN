@@ -1,0 +1,17 @@
+# Settings for mlp/train_mlp.py (MLP baseline on the same tasks as the aKAN)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+task_config: configs/tasks/sin1d.yaml           # the same task / training files as the aKAN run you compare with
+training_config: configs/training/default.yaml
+task: {}                        # optional single overrides
+training: {}
+
+mlp:
+  hidden: [16]                  # hidden layer widths
+  activation: relu              # relu or tanh
+  match_parameters_of: null     # path to a trained aKAN kan.pt: hidden widths chosen so the MLP has about as many
+                                #   parameters as that aKAN (same number of hidden layers as 'hidden')
+  init_seed: null               # null = training.seed
+
+output:
+  dir: null                     # null = results/mlp/<date_time>; a set folder becomes <folder>_<date_time>

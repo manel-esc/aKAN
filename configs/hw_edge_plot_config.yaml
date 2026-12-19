@@ -1,0 +1,22 @@
+# Settings for experiments/hw_edge_plot.py: energy per edge of the aKAN and the digital spline KAN (Fig. 6b),
+# split into nonlinear function, parameter storage and the rest (linear operations, interface, control).
+
+hw_compare_dir: results/hw_compare/<date_time>   # output folder of experiments/hw_compare.py (or its hw_edge_cost.csv)
+output_dir: null                         # null = results/hw_edge_plot/<date_time>
+
+plot:
+  design_labels: [aKAN, Digital spline KAN]
+  part_labels:
+    nonlinear: nonlinear function
+    storage: parameter storage
+    rest: linear operations, interface and control
+  colors:                                # one colour per part, the same for both designs
+    nonlinear: '#004488'
+    storage: '#DDAA33'
+    rest: '#BBBBBB'
+  xlabel: Energy per edge (pJ)
+  xpad: 1.25                             # x range = largest total x xpad (room for the total labels)
+  fontsize: 7
+  legend_ncol: 2                         # legend columns above the plot
+  figsize: [3.5, 1.6]
+  formats: [png, pdf, svg]

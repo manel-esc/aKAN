@@ -1,0 +1,27 @@
+# Settings for measurements/plot_inference_waveforms.py (replot a measurement of measurements/inference_waveforms.py)
+# Paths are relative to the folder you run from (or to the akan folder).
+
+folder: results/inference_waveforms/inference_waveforms_2026_10_25_120000   # the measurement folder
+
+config_index: 0                 # configuration shown in the left (raw traces) panel: an index or 'middle'
+wait_shown_ms: 5.0              # the wait is cut: this much of its start and end is shown (0 = show it all)
+show_read_windows: inputs       # shade the read windows in the current trace: inputs | all (also 0 V levels) | none
+normalize: curve_max            # transfer curves: curve_max (each curve / its max |I|) | none (nA)
+electrode_labels: null          # e.g. ['$\theta_0$', '$\theta_1$', ...] (one per electrode); null = el0, el1, ...
+
+width_in: 7.2                   # size of the combined figure [inch]
+height_in: 2.6
+line_width: 1.0                 # electrode voltage traces
+marker_size: 2.5
+
+# Colours (Paul Tol, colour-blind safe and print-friendly: common/tol_colors.py)
+output_color: '#4477AA'         # output current (Tol bright blue)
+input_color: '#228833'          # input electrode (Tol bright green)
+control_scheme: YlOrBr          # control electrodes: shades of this sequential scheme (YlOrBr: orange -> dark brown)
+control_shades: [0.45, 1.0]     # part of the scheme used for the controls (0 = near white, 1 = darkest)
+transfer_colormap: YlOrBr       # right panel, one varied control: colour = its voltage (YlOrBr, iridescent or any
+                                #   matplotlib name)
+transfer_colormap_range: [0.3, 1.0]   # cropped, so the lightest curve is still visible on white
+transfer_qualitative: muted     # right panel, several varied controls: Tol muted | bright | vibrant (cycled)
+
+output_dir: null                # null = results/figures/inference_waveforms/<date_time>

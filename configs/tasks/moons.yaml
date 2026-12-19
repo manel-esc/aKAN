@@ -1,0 +1,13 @@
+# Task 'moons' (common/datasets.py). Used by every network through task_config.
+
+task:
+  type: classification
+  name: moons
+  n_samples: 1000
+  generator: sklearn            # sklearn: exactly sklearn.datasets.make_moons (equal classes, evenly spaced points,
+                                #   Gaussian noise of std `noise`, 0 = none) | akan: random positions, noise 0 -> default
+  noise: 0.1                    # std of the Gaussian noise on both coordinates (sklearn's `noise`)
+  binary_output: single         # single = one output node (class 1 if output > 0) | two = one node per class
+  stratify: true                # stratified split (same class balance in train and test)
+  test_fraction: 0.2             # 80/20 train/test split
+  seed: 0                       # split seed (and, for built-in datasets, the drawn samples)

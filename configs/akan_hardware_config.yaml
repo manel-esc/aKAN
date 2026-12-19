@@ -1,0 +1,43 @@
+# Settings for akan_hardware_inference.py
+# Paths are relative to the folder you run from (VS Code: the workspace folder).
+
+kan: results/akan/20261010_160000/kan.pt     # trained KAN (kan.pt from train_akan.py)
+device_config: configs/B1_22_dev2_NNwS.yaml  # same device config as for the surrogate data collection
+device_configs: null       # RNPUs moved to other devices (akan/replace_rnpu.py): {label: brainspy config file}, e.g.
+                           #   {device2: configs/device2.yaml}; the labels are those given in the replacement
+reuse_measurements: null   # e.g. {hardware_results: results/.../hardware_results.npz, devices: [device1]}: the RNPUs
+                           #   on these devices are not measured again but taken from that earlier run (only allowed
+                           #   if they got exactly the same voltages at the same points: same points / seed, and
+                           #   nothing changed upstream of them, e.g. the other RNPUs of a [1, 1] KAN)
+
+points: test            # test or train (the same split as in training), all, or grid (1-D regression only)
+n_grid: 100             # number of points for points: grid
+max_points: null        # optional random subset of the points (null = all)
+
+max_points_per_call: 200   # input points per driver call (each RNPU: one call per chunk of points)
+pause_s: 0.2               # pause between driver calls (all electrodes at 0 V)
+output_col: -1             # readout column
+seed: 0                    # random measurement order
+point_order: random        # random (as in the surrogate collection) | sorted | sorted_desc: a sweep in ascending /
+                           #   descending input u of each RNPU (diagnostic: drift between points then bends the curve
+                           #   smoothly instead of scattering it). Calibration points are sorted in with the others
+
+protocol_override:         # null = timing of the surrogate data collection (recommended); set a value to change it
+  level_ms: null
+  read_window_ms: null
+  wait_ms: null
+  slope_len: null
+  slope_controls: null
+
+output_dir: null           # null = <kan folder>/hardware_<date_time>; a set folder becomes <folder>_<date_time>
+
+gain_correction: gain_offset   # none | gain | gain_offset: per RNPU, fit measured ~ gain * surrogate (+ offset) and
+                               # undo it before the currents are used (corrects device drift in every layer)
+gain_correction_min_span_nA: 1.0   # if the surrogate current of an RNPU varies less than this, correct only an offset
+
+recalibration:             # least-squares refit of the last layer from the measured currents
+  enabled: true
+  points: train            # calibration points (measured in the same calls): train, test or all; keep different from 'points'
+  max_points: 200          # random subset of the calibration points (null = all)
+  mode: last_layer         # last_layer: per-RNPU output scales + bias | affine: only the final scale + bias
+  ridge: 1.0e-3            # regularisation of the fitted scales (relative); raise it if the scales jump or flip sign

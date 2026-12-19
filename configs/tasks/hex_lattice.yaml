@@ -1,0 +1,12 @@
+# Task 'hex_lattice' (common/datasets.py). Used by every network through task_config.
+
+task:
+  type: classification
+  name: hex_lattice             # rounded hexagonal cells (sum of three cosines), balanced classes (median threshold)
+  hex_k: 10.0                   # cell density (10: ~17-23 cells in the square)
+  n_samples: 2000
+  noise: 0.0                    # noise added to the score (blurs the cell boundaries)
+  binary_output: single
+  stratify: true
+  test_fraction: 0.2            # 80/20 train/test split
+  seed: 0                       # split seed and the drawn samples
