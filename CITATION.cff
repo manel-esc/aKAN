@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article and this software."
+title: "Code for: Physical Analogue Kolmogorov-Arnold Networks based on Reconfigurable Nonlinear-Processing Units"
+type: software
+license: MIT
+repository-code: "https://github.com/OWNER/REPO"
+authors:
+  - family-names: Escudero
+    given-names: Manuel
+    affiliation: "NanoElectronics Group, MESA+ Institute and BRAINS Center for Brain-Inspired Computing, University of Twente"
+  - family-names: Zolfagharinejad
+    given-names: Mohamadreza
+    affiliation: "NanoElectronics Group, MESA+ Institute and BRAINS Center for Brain-Inspired Computing, University of Twente"
+  - family-names: van den Belt
+    given-names: Sjoerd
+    affiliation: "CAES Group and BRAINS Center for Brain-Inspired Computing, University of Twente"
+  - family-names: Alachiotis
+    given-names: Nikolaos
+    affiliation: "CAES Group and BRAINS Center for Brain-Inspired Computing, University of Twente"
+  - family-names: van der Wiel
+    given-names: Wilfred G.
+    affiliation: "NanoElectronics Group, MESA+ Institute and BRAINS Center for Brain-Inspired Computing, University of Twente; Institute of Physics, University of Münster"
+keywords:
+  - Kolmogorov-Arnold networks
+  - physical computing
+  - analogue computing
+  - reconfigurable nonlinear-processing units
+preferred-citation:
+  type: article
+  title: "Physical Analogue Kolmogorov-Arnold Networks based on Reconfigurable Nonlinear-Processing Units"
+  authors:
+    - family-names: Escudero
+      given-names: Manuel
+    - family-names: Zolfagharinejad
+      given-names: Mohamadreza
+    - family-names: van den Belt
+      given-names: Sjoerd
+    - family-names: Alachiotis
+      given-names: Nikolaos
+    - family-names: van der Wiel
+      given-names: Wilfred G.
+  year: 2026
+  doi: "10.48550/arXiv.2602.07518"
+  url: "https://arxiv.org/abs/2602.07518"
